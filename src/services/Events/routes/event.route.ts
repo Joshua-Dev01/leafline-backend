@@ -1,3 +1,6 @@
+import { addPhoto, checkIn, getAttendance, getPhotos, removePhoto } from "../controller/attendance.controller";
+import { addMaterial, getMaterials, getRatings, rateEvent, removeMaterial } from "../controller/extras.controller";
+import { attachPictures } from "../../../MainAuth/pictures/attachPictures";
 import express from "express";
 import multer from "multer";
 import { protect } from "../../../MainAuth/middleware/protect";
@@ -63,6 +66,7 @@ import {
 } from "../validators/event.validation";
 
 const router = express.Router();
+router.use(attachPictures);
 
 // Event cover images: images only, max 5 MB
 const upload = multer({
@@ -227,5 +231,19 @@ router.post(
   auth,
   catchAsync(toggleLike),
 );
+
+/* ── Study materials + ratings ── */
+router.get("/:id/materials", validateObjectId("id"), auth, catchAsync(getMaterials));
+router.post("/:id/materials", validateObjectId("id"), auth, catchAsync(addMaterial));
+router.delete("/:id/materials/:resourceId", validateObjectId("id", "resourceId"), auth, catchAsync(removeMaterial));
+router.get("/:id/ratings", validateObjectId("id"), auth, catchAsync(getRatings));
+router.post("/:id/ratings", validateObjectId("id"), auth, catchAsync(rateEvent));
+
+/* ── Photo recap + check-in ── */
+router.get("/:id/photos", validateObjectId("id"), auth, catchAsync(getPhotos));
+router.post("/:id/photos", validateObjectId("id"), auth, upload.single("image"), catchAsync(addPhoto));
+router.delete("/:id/photos/:photoId", validateObjectId("id", "photoId"), auth, catchAsync(removePhoto));
+router.get("/:id/attendance", validateObjectId("id"), auth, catchAsync(getAttendance));
+router.post("/:id/checkin", validateObjectId("id"), auth, catchAsync(checkIn));
 
 export default router;

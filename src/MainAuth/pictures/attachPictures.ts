@@ -2,7 +2,7 @@
 //
 // A user's `picture` field only holds the id of a ProfilePicture document; the
 // real image URL lives in that document. This middleware fills in the URL for
-// every "person" object ({ _id, name, picture }) in a JSON response, so the
+// every "person" object ({ _id or id, name, picture }) in a JSON response, so the
 // frontend can show profile pictures for teammates, uploaders, commenters, etc.
 //
 // It only touches plain objects, never throws, and falls back to sending the
@@ -20,7 +20,7 @@ const isPlain = (v: any) => {
 
 /** { _id, name, picture } — a user shown inside some other response. */
 const isPerson = (o: any) =>
-  isPlain(o) && o._id != null && typeof o.name === "string" && "picture" in o;
+  isPlain(o) && /^[a-f\d]{24}$/i.test(String(o._id ?? o.id)) && typeof o.name === "string" && "picture" in o;
 
 const walk = (node: any, visit: (person: any) => void, depth = 0) => {
   if (depth > MAX_DEPTH || node === null || typeof node !== "object") return;
@@ -35,7 +35,7 @@ const walk = (node: any, visit: (person: any) => void, depth = 0) => {
 
 export const resolvePictures = async (body: any) => {
   const ids = new Set<string>();
-  walk(body, (p) => ids.add(String(p._id)));
+  walk(body, (p) => ids.add(String(p._id ?? p.id)));
   if (ids.size === 0) return;
 
   const rows = await ProfilePicture.find({ userId: { $in: [...ids] } })
@@ -44,7 +44,8 @@ export const resolvePictures = async (body: any) => {
   const urls = new Map(rows.map((r: any) => [String(r.userId), r.url as string]));
 
   walk(body, (p) => {
-    p.picture = urls.get(String(p._id)) ?? null;
+    const kept = String(p.picture).startsWith("http") ? p.picture : null;
+    p.picture = urls.get(String(p._id ?? p.id)) ?? kept;
   });
 };
 

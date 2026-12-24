@@ -1,3 +1,4 @@
+import { ProfilePicture } from "../../../MainAuth/pictures/model/profilePicture.model";
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 import { Comment } from "../model/comment.model";
@@ -5,6 +6,16 @@ import { Event } from "../model/events.model";
 import { LeafLineUser } from "../../../MainAuth/signup/model/user.model";
 
 const toObjectId = (id: string) => new mongoose.Types.ObjectId(id);
+
+// Avatars are read from ProfilePicture on every request, so old comments and
+// changed photos show the current picture.
+const withAvatars = async (comments: any[]) => {
+  const rows = await ProfilePicture.find({ userId: { $in: comments.map((c) => c.userId) } })
+    .select("userId url")
+    .lean();
+  const urls = new Map(rows.map((r: any) => [String(r.userId), r.url as string]));
+  return comments.map((c) => ({ ...c.toJSON(), userAvatar: urls.get(String(c.userId)) ?? null }));
+};
 
 /* ═══════════════════════════════════════════════════════════════════
    ADD COMMENT / REPLY
@@ -64,7 +75,7 @@ export const getComments = async (req: Request, res: Response) => {
       total,
       page:  Number(page),
       pages: Math.ceil(total / Number(limit)),
-      comments,
+      comments: await withAvatars(comments),
     });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
@@ -87,7 +98,7 @@ export const getReplies = async (req: Request, res: Response) => {
       Comment.countDocuments({ parentId: req.params.commentId }),
     ]);
 
-    res.json({ total, page: Number(page), pages: Math.ceil(total / Number(limit)), replies });
+    res.json({ total, page: Number(page), pages: Math.ceil(total / Number(limit)), replies: await withAvatars(replies) });
   } catch (err: any) {
     res.status(500).json({ message: err.message });
   }
