@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import axios from "axios";
 import { Plan } from "../model/pricing.model";
 import { LeafLineUser } from "../../../MainAuth/signup/model/user.model";
 
@@ -21,17 +20,23 @@ export const subscribePlan = async (req: Request, res: Response) => {
   if (!plan) return res.status(404).json({ success: false, message: "Plan not found" });
 
   try {
-    const response = await axios.post(
+    const response = await fetch(
       "https://api.paystack.co/transaction/initialize",
       {
-        email: LeafLineUser.email,
-        amount: plan.price, // in kobo
-        callback_url: `${FRONTEND_URL}/subscription-success`,
-          metadata: { planId, userId: LeafLineUser._id },
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: req.user!.email,
+          amount: plan.price, // in kobo
+          callback_url: `${FRONTEND_URL}/subscription-success`,
+          metadata: { planId, userId: req.user!.id },
+        }),
       },
-      { headers: { Authorization: `Bearer ${PAYSTACK_SECRET}` } }
     );
-    res.json(response.data);
+    res.json(await response.json());
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -42,12 +47,13 @@ export const verifyPayment = async (req: Request, res: Response) => {
   const { reference } = req.params;
 
   try {
-    const response = await axios.get(
+    const response = await fetch(
       `https://api.paystack.co/transaction/verify/${reference}`,
       { headers: { Authorization: `Bearer ${PAYSTACK_SECRET}` } }
     );
 
-    const data = response.data.data;
+    const result = await response.json();
+    const data = result.data;
     if (data.status !== "success") return res.status(400).json({ success: false, message: "Payment failed" });
 
     // Extract metadata

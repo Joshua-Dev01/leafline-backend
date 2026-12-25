@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+export type PlanDuration = "free" | "monthly" | "yearly";
+
 interface IPlan {
     name: string;
     price: number; // in kobo

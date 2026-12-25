@@ -59,13 +59,14 @@ export interface CloudUpload {
  */
 export const uploadLibraryFile = (
   buffer: Buffer,
-  mimeType: string
+  mimeType: string,
+  folder = "leafline/library"
 ): Promise<CloudUpload> => {
   const asImage = mimeType === "application/pdf" || mimeType.startsWith("image/");
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
-        folder: "leafline/library",
+        folder,
         resource_type: asImage ? "image" : "raw",
       },
       (error, result) => {

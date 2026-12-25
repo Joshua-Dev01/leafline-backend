@@ -3,7 +3,7 @@ import { LibraryResource, RESOURCE_STATUSES } from "../models/resource.model";
 import { LibraryReport } from "../models/report.model";
 import { createNotification } from "../../Notifications/services/notification.service";
 import { escapeRegex } from "../utils/library.utils";
-import { countAiReviewable, reviewPendingWithAi } from "../utils/aiReview";
+import { countAiReviewable, reviewPendingWithAi } from "../utils/Aireview";
 
 const HIDDEN_FIELDS = "-fileUrl -filePublicId -extractedText";
 
