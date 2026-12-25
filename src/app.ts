@@ -9,15 +9,12 @@ import { env } from "./config/env";
 import Authrouter from "./MainAuth/routes/auth.routes";
 import AdminRouter from "./admin/routes/admin.route";
 import EventRouter from "./services/Events/routes/event.route";
+import CommunityRouter from "./services/Community/routes/community.routes";
 import Analyticsrouter from "./services/analytics/routes/analytics.routes";
 import projectRouter from "./services/project/routes/projects.routes";
 import { scheduleEventReminders } from "./services/Events/controller/eventReminder.cron";
 import libraryRouter from "./services/Library/routes/library.routes";
 import { errorHandler } from "./middleware/errorHandler";
-
-
-
-
 
 const app = express();
 scheduleEventReminders();
@@ -58,6 +55,7 @@ app.use("/api/v1/chatAi", OpenAIrouter);
 app.use("/api/v1/notifications", NotificationsRouter);
 app.use("/api/v1/upload", PicturesRouter);
 app.use("/api/v1/events", EventRouter);
+app.use("/api/v1/community", CommunityRouter);
 app.use("/api/v1/analytics", Analyticsrouter);
 app.use("/api/v1/project", projectRouter);
 app.use("/api/v1/library", libraryRouter);

@@ -7,6 +7,7 @@ import { LeafLineUser } from "../../../MainAuth/signup/model/user.model";
 import { deleteImage, uploadImage } from "../Cloudinary/Cloudinary.helper";
 import { AppError } from "../../../utils/AppError";
 import { isHost } from "../utils/events.helpers";
+import { signTicket } from "../utils/ticket";
 
 const MAX_PHOTOS_EACH = 10;
 
@@ -57,10 +58,6 @@ export const removePhoto = async (req: Request, res: Response) => {
 };
 
 /* ── Check-in ── */
-// The ticket is a signature, so nothing needs storing and nobody can make one for another person.
-const sign = (eventId: string, userId: string) =>
-  crypto.createHmac("sha256", process.env.JWT_SECRET!).update(`checkin:${eventId}:${userId}`).digest("hex").slice(0, 32);
-
 export const getAttendance = async (req: Request, res: Response) => {
   const uid = req.user!.id;
   const event = await loadEvent(req);
@@ -72,7 +69,7 @@ export const getAttendance = async (req: Request, res: Response) => {
   ]);
   res.json({
     name: me?.name ?? "",
-    ticket: going && !event.cancelledAt ? `${uid}.${sign(event.id, uid)}` : null,
+    ticket: going && !event.cancelledAt ? `${uid}.${signTicket(event.id, uid)}` : null,
     checkedIn: !!mine,
     certificate: !!mine && !event.cancelledAt && event.endsAt.getTime() < Date.now(),
     total: isHost(event, uid) ? total : undefined,
@@ -88,7 +85,7 @@ export const checkIn = async (req: Request, res: Response) => {
   if (now < event.startTime.getTime() - 2 * 3600_000 || now > event.endsAt.getTime())
     throw new AppError("Check-in is only open around the event time", 400);
   const [userId = "", sig = ""] = String(req.body?.ticket ?? "").split(".");
-  const expected = Buffer.from(sign(event.id, userId));
+  const expected = Buffer.from(signTicket(event.id, userId));
   const given = Buffer.from(sig);
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected))
     throw new AppError("That ticket isn't valid for this event", 400);
@@ -100,4 +97,4 @@ export const checkIn = async (req: Request, res: Response) => {
   );
   const user = await LeafLineUser.findById(userId).select("name");
   res.json({ name: user?.name ?? "Attendee", already: result.upsertedCount === 0 });
-};
+}; 

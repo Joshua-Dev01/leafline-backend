@@ -10,6 +10,7 @@ import {
   toObjectId,
 } from "../utils/events.helpers";
 import { clip } from "../utils/notify";
+import { sendTicketEmail } from "../utils/ticketEmail";
 
 /**
  * All RSVP changes are single atomic updates (filter + $addToSet/$pull + $inc),
@@ -61,6 +62,7 @@ export const promoteWaitlist = async (eventId: string): Promise<number> => {
         actionLabel: "View event",
         meta: { eventId },
       });
+      await sendTicketEmail(eventId, String(next));
     }
     // if `moved` is null we lost a race — loop and re-read the event
   }
@@ -157,7 +159,10 @@ export const toggleGoing = async (req: Request, res: Response) => {
     },
     { new: true },
   );
-  if (joined) return res.json({ ...serializeEvent(joined, uid), rsvp: "going" });
+  if (joined) {
+    await sendTicketEmail(id, uid);
+    return res.json({ ...serializeEvent(joined, uid), rsvp: "going" });
+  }
 
   // no spot → waitlist (unless a parallel request already put them in going)
   const waitlisted = await Event.findOneAndUpdate(
